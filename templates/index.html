@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Invoice Generator</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family: -apple-system, sans-serif; }
+body { background:#f0f2f5; padding:20px; }
+.header { background: linear-gradient(135deg, #0ea5e9, #2563eb); color:white; padding:25px; border-radius:15px; margin-bottom:20px; text-align:center; }
+.header h1 { font-size:28px; }
+.main { display:grid; grid-template-columns: 1fr 1fr; gap:20px; align-items:start; }
+.box { background:white; padding:20px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+input { width:100%; padding:10px; margin-bottom:10px; border:1px solid #ddd; border-radius:8px; }
+.item-row { display:grid; grid-template-columns: 2fr 1fr 1fr 1fr 30px; gap:8px; margin-bottom:8px; }
+.item-row input { margin:0; }
+button { padding:10px 15px; border:none; border-radius:8px; cursor:pointer; font-weight:bold; }
+.btn-add { background:#e0f2fe; color:#0369a1; width:100%; margin-top:10px; }
+.btn-download { background:#2563eb; color:white; width:100%; padding:14px; font-size:16px; margin-top:15px; }
+.preview { background:white; padding:25px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+.preview h2 { text-align:center; margin-bottom:15px; font-size:26px; letter-spacing:2px; }
+table { width:100%; border-collapse:collapse; margin-top:15px; }
+th, td { border:1px solid #ddd; padding:10px; text-align:left; }
+th { background:#f8fafc; }
+.total { text-align:right; font-size:20px; font-weight:bold; margin-top:15px; }
+.remove { background:#fee2e2; color:#dc2626; padding:5px 8px; }
+</style>
+</head>
+<body>
+<div class="header">
+<h1>🧾 AI Invoice Generator</h1>
+<p>Create professional invoices in seconds</p>
+</div>
+
+<div class="main">
+<div class="box">
+<h3>Invoice Details</h3><br>
+<input id="from_name" placeholder="From - Your Business Name" value="Jamil - Full Stack AI Engineer">
+<input id="to_name" placeholder="To - Client Name">
+<input id="invoice_no" placeholder="Invoice # - e.g. 001" value="001">
+<input id="date" type="date">
+<h3 style="margin-top:10px;">Items</h3><br>
+<div id="items">
+<div class="item-row">
+<input class="iname" placeholder="Item name" value="Website Development">
+<input class="iqty" type="number" placeholder="Qty" value="1" oninput="updatePreview()">
+<input class="iprice" type="number" placeholder="Price" value="500" oninput="updatePreview()">
+<span class="line-total">$500.00</span>
+<button class="remove" onclick="this.parentElement.remove(); updatePreview()">x</button>
+</div>
+</div>
+<button class="btn-add" onclick="addItem()">+ Add Item</button>
+<button class="btn-download" onclick="downloadPDF()">⬇ Download Invoice PDF</button>
+</div>
+
+<div class="preview" id="preview">
+<h2>INVOICE</h2>
+<p id="p-from"><b>From:</b> Jamil - Full Stack AI Engineer</p>
+<p id="p-to"><b>To:</b> Client Name</p>
+<p id="p-meta"><b>Invoice #:</b> 001</p>
+<table>
+<thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+<tbody id="p-items"></tbody>
+</table>
+<div class="total" id="p-total">TOTAL: $500.00</div>
+<p style="margin-top:20px; color:#666; text-align:center;">Thank you for your business!</p>
+</div>
+</div>
+
+<script>
+function addItem(){
+  let div = document.createElement('div');
+  div.className = 'item-row';
+  div.innerHTML = `<input class="iname" placeholder="Item name" oninput="updatePreview()"><input class="iqty" type="number" placeholder="Qty" value="1" oninput="updatePreview()"><input class="iprice" type="number" placeholder="Price" value="0" oninput="updatePreview()"><span class="line-total">$0.00</span><button class="remove" onclick="this.parentElement.remove(); updatePreview()">x</button>`;
+  document.getElementById('items').appendChild(div);
+  updatePreview();
+}
+function updatePreview(){
+  let names = document.querySelectorAll('.iname');
+  let qtys = document.querySelectorAll('.iqty');
+  let prices = document.querySelectorAll('.iprice');
+  let totals = document.querySelectorAll('.line-total');
+  let html = '';
+  let grand = 0;
+  for(let i=0;i<names.length;i++){
+    let q = parseFloat(qtys[i].value||0);
+    let p = parseFloat(prices[i].value||0);
+    let line = q*p;
+    grand += line;
+    totals[i].innerText = '$' + line.toFixed(2);
+    html += `<tr><td>${names[i].value||'Item'}</td><td>${q}</td><td>$${p.toFixed(2)}</td><td>$${line.toFixed(2)}</td></tr>`;
+  }
+  document.getElementById('p-items').innerHTML = html;
+  document.getElementById('p-total').innerText = 'TOTAL: $' + grand.toFixed(2);
+  document.getElementById('p-from').innerHTML = '<b>From:</b> ' + document.getElementById('from_name').value;
+  document.getElementById('p-to').innerHTML = '<b>To:</b> ' + (document.getElementById('to_name').value || 'Client Name');
+  document.getElementById('p-meta').innerHTML = '<b>Invoice #:</b> ' + document.getElementById('invoice_no').value + ' &nbsp; Date: ' + document.getElementById('date').value;
+}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input', updatePreview));
+updatePreview();
+
+async function downloadPDF(){
+  let names = document.querySelectorAll('.iname');
+  let qtys = document.querySelectorAll('.iqty');
+  let prices = document.querySelectorAll('.iprice');
+  let items = [];
+  for(let i=0;i<names.length;i++){
+    items.push({name: names[i].value, qty: qtys[i].value, price: prices[i].value});
+  }
+  let data = {from_name: document.getElementById('from_name').value, to_name: document.getElementById('to_name').value, invoice_no: document.getElementById('invoice_no').value, date: document.getElementById('date').value, items: items};
+  let r = await fetch('/download', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+  let blob = await r.blob();
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'invoice.pdf';
+  a.click();
+}
+</script>
+</body>
+</html>
